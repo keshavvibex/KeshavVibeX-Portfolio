@@ -56,19 +56,25 @@ export const adminRouter = express.Router();
 adminRouter.use((_req, res, next) => { res.set("Cache-Control", "no-store"); next(); });
 adminRouter.use(A.csrfGuard);
 
-const loginLimiter = rateLimit({ windowMs: 15 * 60_000, limit: 10, standardHeaders: true, legacyHeaders: false,
-  handler: (_req, res) => res.status(429).json({ error: "Too many attempts. Try again later." }) });
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60_000, limit: 10, standardHeaders: true, legacyHeaders: false,
+  handler: (_req, res) => res.status(429).json({ error: "Too many attempts. Try again later." })
+});
 const adminLimiter = rateLimit({ windowMs: 15 * 60_000, limit: 600, standardHeaders: true, legacyHeaders: false });
 
 adminRouter.post("/login", loginLimiter, (req, res) => {
+  console.log("Reach here")
   const { username, password } = req.body ?? {};
+  console.log("req body", req.body)
   if (typeof username !== "string" || typeof password !== "string" || username.length > 64 || password.length > 200)
     return res.status(400).json({ error: "Invalid credentials" });
   const name = username.trim().toLowerCase();
   const u = db.prepare("SELECT * FROM users WHERE username = ?").get(name);
+  console.log("User : ", u)
   const now = Date.now();
   if (u && u.locked_until > now) { audit(name, "login_locked", ip(req)); return res.status(429).json({ error: "Too many attempts. Try again later." }); }
   const ok = A.verifyPassword(password, u ? u.pass_hash : A.DUMMY_HASH) && !!u; // constant work for unknown users
+  console.log("OK===>", ok)
   if (!ok) {
     if (u) {
       const f = u.failed + 1;
@@ -99,8 +105,10 @@ adminRouter.get("/sections", (_req, res) => {
   const rows = db.prepare("SELECT key, visible, data, updated_at FROM sections").all();
   const byKey = Object.fromEntries(rows.map((r) => [r.key, r]));
   res.json({
-    sections: SECTION_ORDER.map((k) => ({ key: k, label: SECTIONS[k].label, hideable: SECTIONS[k].hideable, fields: SECTIONS[k].fields,
-      visible: !!byKey[k].visible || !SECTIONS[k].hideable, data: parse(byKey[k].data), updated_at: byKey[k].updated_at })),
+    sections: SECTION_ORDER.map((k) => ({
+      key: k, label: SECTIONS[k].label, hideable: SECTIONS[k].hideable, fields: SECTIONS[k].fields,
+      visible: !!byKey[k].visible || !SECTIONS[k].hideable, data: parse(byKey[k].data), updated_at: byKey[k].updated_at
+    })),
     postFields: POST_FIELDS, resumePdf: !!getPdf(),
   });
 });

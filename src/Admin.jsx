@@ -4,7 +4,7 @@ import { Markdown } from "./Site.jsx";
 
 const blank = (fields) => Object.fromEntries(Object.entries(fields).map(([k, f]) => [k,
   f.type === "bool" ? false : f.type === "number" ? 0 : f.type === "strings" || f.type === "list" ? [] : f.type === "select" ? f.options[0] : ""]));
-const move = (arr, i, d) => { const a = [...arr], j = i + d; if (j < 0 || j >= a.length) return a; [a[i], a[j]] = [a[j], a[i]]; return a; };
+const move = (arr, i, d) => { const a = [...arr], j = i + d; if (j < 0 || j >= a.length) return a;[a[i], a[j]] = [a[j], a[i]]; return a; };
 const when = (t) => new Date(t).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
 
 function Field({ f, v, set }) {
@@ -202,7 +202,7 @@ export default function Admin() {
     document.title = "Admin"; const m = document.createElement("meta"); m.name = "robots"; m.content = "noindex,nofollow"; document.head.appendChild(m);
     check(); return () => m.remove();
   }, [check]);
-  const logout = async () => { await api("/api/admin/logout", { method: "POST" }).catch(() => {}); setUser(null); };
+  const logout = async () => { await api("/api/admin/logout", { method: "POST" }).catch(() => { }); setUser(null); };
   if (user === undefined) return <main className="adm"><p className="hint">Loading…</p></main>;
   if (!user) return <main className="adm"><Login onDone={check} /></main>;
   return (

@@ -3,6 +3,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { api } from "./api.js";
 import { navigate } from "./nav.js";
+import UserAvatar from "./UserAvatar.jsx";
 
 const RM = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const FILTERS = [["all", "All"], ["be", "Backend"], ["ai", "AI"], ["ops", "Infra & Ops"]];
@@ -212,7 +213,7 @@ function Home({ site, posts }) {
     <Shell nav={nav}>
       <header>
         <h1 className="rv in">
-          Hi, I’m <span className="av" role="img" aria-label="Profile avatar" /> {hero.name}.<br />
+          Hi, I’m <UserAvatar /> {hero.name}.<br />
           <span className="l">I build</span> <Typewriter words={hero.words} /><br />
           <span className="l">end to</span> <span className="a">end.</span>
         </h1>
@@ -311,7 +312,7 @@ function Home({ site, posts }) {
       </section>
 
       <footer><span>© 2026 {hero.name}</span><span>Built with React + Vite.</span></footer>
-    </Shell>
+    </Shell >
   );
 }
 

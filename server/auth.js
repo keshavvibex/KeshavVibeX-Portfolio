@@ -55,14 +55,51 @@ export function requireAuth(req, res, next) {
   req.user = user;
   next();
 }
+
+const ALLOWED_ADMIN_ORIGINS = new Set([
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+  ...(process.env.ADMIN_ORIGINS || "")
+    .split(",")
+    .map(origin => origin.trim())
+    .filter(Boolean)
+]);
+
 // CSRF defence in depth: SameSite=Strict cookie + custom header + same-origin check.
 export function csrfGuard(req, res, next) {
-  if (["GET", "HEAD", "OPTIONS"].includes(req.method)) return next();
-  if (req.get("x-requested-with") !== "admin-panel") return res.status(403).json({ error: "Forbidden" });
-  const origin = req.get("origin");
-  if (origin) {
-    try { if (new URL(origin).host !== req.get("host")) return res.status(403).json({ error: "Forbidden" }); }
-    catch { return res.status(403).json({ error: "Forbidden" }); }
+
+  if (["GET", "HEAD", "OPTIONS"].includes(req.method)) {
+    return next();
   }
+
+  // Require custom header
+  if (req.get("x-requested-with") !== "admin-panel") {
+    return res.status(403).json({
+      error: "Invalid request header"
+    });
+  }
+
+  const origin = req.get("origin");
+
+  if (origin) {
+    try {
+      const normalizedOrigin = new URL(origin).origin;
+
+      if (!ALLOWED_ADMIN_ORIGINS.has(normalizedOrigin)) {
+        return res.status(403).json({
+          error: "Origin not allowed"
+        });
+      }
+    } catch {
+      return res.status(403).json({
+        error: "Invalid origin"
+      });
+    }
+  } else if (PROD) {
+    return res.status(403).json({
+      error: "Origin required"
+    });
+  }
+
   next();
 }
