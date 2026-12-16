@@ -7,24 +7,34 @@ import path from "node:path";
 import { publicRouter, adminRouter } from "./routes/index.js";
 import "./db/index.js";
 
+const PROD = process.env.NODE_ENV === "production";
+if (PROD && !process.env.RESUME_BUCKET) {
+  throw new Error("RESUME_BUCKET is required in production (Supabase storage bucket name).");
+}
+
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 const DIST = path.resolve("dist");
-const CLIENT_ORIGIN = process.env.CORS_ORIGIN || "http://localhost:5173";
+// Cross-origin frontend (dev server). Unset in production when the app serves its own build.
+const CROSS_ORIGIN = process.env.CORS_ORIGIN || (PROD ? null : "http://localhost:5173");
 
 app.disable("x-powered-by");
 
-if (process.env.TRUST_PROXY) {
-  app.set("trust proxy", Number(process.env.TRUST_PROXY) || 1);
+// "0" or empty means no proxy; only a positive integer enables it.
+const proxyHops = Number(process.env.TRUST_PROXY);
+if (Number.isInteger(proxyHops) && proxyHops > 0) app.set("trust proxy", proxyHops);
+
+if (CROSS_ORIGIN) {
+  app.use(cors({
+    origin: CROSS_ORIGIN,
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
+    optionsSuccessStatus: 204,
+  }));
 }
 
-app.use(cors({
-  origin: CLIENT_ORIGIN,
-  credentials: true,
-  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
-  optionsSuccessStatus: 204,
-}));
+app.get("/api/health", (_req, res) => res.json({ ok: true }));
 
 app.use(helmet({
   contentSecurityPolicy: {
@@ -35,7 +45,7 @@ app.use(helmet({
       styleSrcAttr: ["'unsafe-inline'"],
       fontSrc: ["https://fonts.gstatic.com"],
       imgSrc: ["'self'", "data:"],
-      connectSrc: ["'self'", CLIENT_ORIGIN],
+      connectSrc: ["'self'", ...(CROSS_ORIGIN ? [CROSS_ORIGIN] : [])],
       objectSrc: ["'none'"],
       frameSrc: ["https://cal.com", "https://app.cal.com"],
       baseUri: ["'self'"],
@@ -64,8 +74,10 @@ app.use("/api", (_req, res) => {
 });
 
 if (fs.existsSync(DIST)) {
+  app.use("/assets", express.static(path.join(DIST, "assets"), { immutable: true, maxAge: "1y" }));
   app.use(express.static(DIST, { index: false, maxAge: "1h" }));
   app.get("*", (_req, res) => {
+    res.set("Cache-Control", "no-cache");
     res.sendFile(path.join(DIST, "index.html"));
   });
 }
@@ -108,6 +120,13 @@ server.on("error", (err) => {
   }
   process.exit(1);
 });
+
+for (const sig of ["SIGTERM", "SIGINT"]) {
+  process.on(sig, () => {
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(1), 10_000).unref();
+  });
+}
 
 process.on("unhandledRejection", (err) => {
   console.error("Unhandled rejection", err);

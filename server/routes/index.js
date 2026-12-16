@@ -2,8 +2,6 @@ import express from "express";
 import rateLimit from "express-rate-limit";
 import multer from "multer";
 import crypto from "node:crypto";
-import fs from "node:fs";
-import path from "node:path";
 import { supabase } from "../db/index.js";
 import { SECTIONS, SECTION_ORDER, POST_FIELDS } from "../controllers/sectionController.js";
 import { validate } from "../middleware/validate.js";
@@ -11,12 +9,6 @@ import * as A from "../controllers/authController.js";
 import { HttpError, asyncHandler, dbFail, parseJson } from "../utils/http.js";
 
 const SAFE_RESUME = /^resume-[a-f0-9]{32}\.pdf$/;
-
-function uploadDir() {
-  const dir = path.resolve(process.env.UPLOAD_DIR || "./data/uploads");
-  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-  return dir;
-}
 
 async function audit(username, action, req) {
   const { error } = await supabase.from("audit").insert([{ username, action, ip: req.ip }]);
@@ -37,8 +29,7 @@ publicRouter.use(rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: true
 publicRouter.get("/site", asyncHandler(async (_req, res) => {
   const { data: sections, error } = await supabase
     .from("sections")
-    .select("key, visible, data, updated_at")
-    .order("updated_at", { ascending: false });
+    .select("key, visible, data, updated_at");
   if (error) throw dbFail(error, "Failed to load site data");
 
   const byKey = Object.create(null);
