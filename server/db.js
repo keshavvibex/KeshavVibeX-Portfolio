@@ -23,8 +23,8 @@ CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, ts INTEGER NOT NULL, username TEXT, action TEXT NOT NULL, ip TEXT);
 `);
 
-const ins = db.prepare("INSERT OR IGNORE INTO sections(key, visible, data, updated_at) VALUES (?, 1, ?, ?)");
-for (const k of SECTION_ORDER) ins.run(k, JSON.stringify(SEED[k]), Date.now());
+const ins = db.prepare("INSERT OR IGNORE INTO sections(key, visible, data, updated_at) VALUES (?, ?, ?, ?)");
+for (const k of SECTION_ORDER) ins.run(k, k === "booking" ? 0 : 1, JSON.stringify(SEED[k]), Date.now()); // booking starts hidden
 
 export const audit = (username, action, ip) =>
   db.prepare("INSERT INTO audit(ts, username, action, ip) VALUES (?, ?, ?, ?)").run(Date.now(), username ?? null, action, ip ?? null);

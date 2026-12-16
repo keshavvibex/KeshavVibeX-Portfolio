@@ -16,7 +16,7 @@ app.use(helmet({
   contentSecurityPolicy: { directives: {
     defaultSrc: ["'self'"], scriptSrc: ["'self'"], styleSrc: ["'self'", "https://fonts.googleapis.com"], styleSrcAttr: ["'unsafe-inline'"],
     fontSrc: ["https://fonts.gstatic.com"], imgSrc: ["'self'", "data:"], connectSrc: ["'self'"],
-    objectSrc: ["'none'"], baseUri: ["'self'"], formAction: ["'self'"], frameAncestors: ["'none'"] } },
+    objectSrc: ["'none'"], frameSrc: ["https://cal.com", "https://app.cal.com"], baseUri: ["'self'"], formAction: ["'self'"], frameAncestors: ["'none'"] } },
   crossOriginResourcePolicy: { policy: "same-origin" },
 }));
 app.use(express.json({ limit: "200kb", strict: true }));

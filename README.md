@@ -29,6 +29,9 @@ GitHub Pages alone. Back up the `DATA_DIR` folder (database + resume PDF).
   The hero is always visible.
 - **Blog:** create, edit, publish/unpublish and delete Markdown posts (`/blog/<slug>`).
 - **Resume:** edit resume entries (experience, education, certifications) and upload a PDF for the Download button.
+- **Book a call:** add your Cal.com link (e.g. `yourname/30min`, or paste the full `https://cal.com/…` URL) under Sections → *Book a call*, then switch it on.
+  The calendar is embedded as an iframe (only Cal.com is allowed by the Content-Security-Policy), the hero button becomes
+  "Book a call", and a "Book" item appears in the nav. Set up the event type, availability and notifications in your Cal.com account.
 - **Account:** change your password and review recent sign-ins and edits.
 
 Forgot your password? Run `npm run create-admin` again with the same username to reset it.

@@ -31,6 +31,7 @@ export const SEED = {
     { kind: "education", title: "Master of Computer Applications", org: "Parul University, Vadodara", period: "2022 – 2024", text: "" },
     { kind: "education", title: "Bachelor of Computer Applications", org: "Lachoo Memorial College of Science & Tech", period: "2019 – 2022", text: "" } ] },
   blog: { heading: "Writing", intro: "Notes on backend engineering, AI tooling and what I’m learning." },
+  booking: { heading: "Book a 1:1 call", text: "Pick a time that works for you. 30 minutes, no pitch deck needed.", calLink: "", layout: "month_view" },
   socials: { items: [
     { label: "GitHub", url: "https://github.com/keshavvibex" }, { label: "LinkedIn", url: "https://www.linkedin.com/in/keshav-vaishnav-7b336b106" }, { label: "Email", url: "mailto:keshav.vibex@gmail.com" } ] },
   contact: { heading: "Need a backend you can rely on?", text: "Tell me what you’re building. I’ll reply by email.", email: "keshav.vibex@gmail.com" },

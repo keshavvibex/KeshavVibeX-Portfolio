@@ -24,7 +24,10 @@ publicRouter.get("/site", (_req, res) => {
   const sections = {};
   for (const k of SECTION_ORDER) { // hidden sections are never sent to the browser
     const r = byKey[k];
-    if (r && (r.visible || !SECTIONS[k].hideable)) sections[k] = parse(r.data);
+    if (!r || !(r.visible || !SECTIONS[k].hideable)) continue;
+    const data = parse(r.data);
+    if (k === "booking" && !data.calLink) continue; // nothing to embed yet
+    sections[k] = data;
   }
   res.set("Cache-Control", "no-cache").json({ sections, hasResumePdf: !!getPdf() && !!sections.resume });
 });

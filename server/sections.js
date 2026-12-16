@@ -3,7 +3,7 @@
 const text = (label, max = 120, extra = {}) => ({ type: "text", label, max, ...extra });
 const area = (label, max = 400) => ({ type: "textarea", label, max });
 
-export const SECTION_ORDER = ["hero", "stats", "projects", "how", "experience", "skills", "exploring", "resume", "blog", "socials", "contact"];
+export const SECTION_ORDER = ["hero", "stats", "projects", "how", "experience", "skills", "exploring", "resume", "blog", "booking", "socials", "contact"];
 
 export const SECTIONS = {
   hero: { label: "Hero (name, intro)", hideable: false, fields: {
@@ -46,6 +46,11 @@ export const SECTIONS = {
   } },
   blog: { label: "Blog (posts are managed in the Blog tab)", hideable: true, fields: {
     heading: text("Heading", 80), intro: area("Intro", 300),
+  } },
+  booking: { label: "Book a call (Cal.com)", hideable: true, fields: {
+    heading: text("Heading", 100), text: area("Text", 200),
+    calLink: { type: "calslug", label: "Cal.com link, e.g. yourname/30min (you can paste the full https://cal.com/… URL)" },
+    layout: { type: "select", label: "Calendar layout", options: ["month_view", "week_view", "column_view"] },
   } },
   socials: { label: "Elsewhere (links)", hideable: true, fields: {
     items: { type: "list", label: "Links", max: 8, item: { fields: { label: text("Label", 30, { required: true }), url: { type: "url", label: "URL (https:// or mailto:)" } } } },

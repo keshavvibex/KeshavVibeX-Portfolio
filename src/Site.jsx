@@ -6,7 +6,8 @@ import { navigate } from "./nav.js";
 
 const RM = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const FILTERS = [["all", "All"], ["be", "Backend"], ["ai", "AI"], ["ops", "Infra & Ops"]];
-const NAV = [["work", "projects", "Work"], ["stack", "skills", "Stack"], ["resume", "resume", "Resume"], ["blog", "blog", "Blog"], ["contact", "contact", "Contact"]];
+const NAV = [["work", "projects", "Work"], ["stack", "skills", "Stack"], ["resume", "resume", "Resume"], ["blog", "blog", "Blog"], ["book", "booking", "Book"], ["contact", "contact", "Contact"]];
+const CALSLUG = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}(\/[A-Za-z0-9][A-Za-z0-9_.-]{0,63}){0,2}$/;
 const fmt = (t) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 function useReveal() {
@@ -102,6 +103,33 @@ function MagneticButton({ href, children }) {
   return <a ref={ref} className="btn" href={href} onPointerMove={move} onPointerLeave={() => (ref.current.style.transform = "")}>{children}</a>;
 }
 
+function useTheme() {
+  const read = () => document.documentElement.dataset.theme || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  const [t, setT] = useState(read);
+  useEffect(() => {
+    const mo = new MutationObserver(() => setT(read()));
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => mo.disconnect();
+  }, []);
+  return t;
+}
+function Booking({ b }) {
+  const theme = useTheme();
+  if (!CALSLUG.test(b.calLink)) return null; // defence in depth: never frame anything but a Cal.com link
+  const page = `https://cal.com/${b.calLink}`;
+  const layout = ["month_view", "week_view", "column_view"].includes(b.layout) ? b.layout : "month_view";
+  return (
+    <Card tag="Book a call" className="w12" id="book">
+      <h2>{b.heading}</h2>
+      {b.text && <p>{b.text}</p>}
+      <iframe className="cal" title="Book a meeting on Cal.com" loading="lazy" referrerPolicy="strict-origin-when-cross-origin"
+        sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+        src={`${page}?embed=true&layout=${layout}&theme=${theme}`} />
+      <a className="hint" href={page} target="_blank" rel="noopener noreferrer">Calendar not loading? Open the booking page ↗</a>
+    </Card>
+  );
+}
+
 export function Markdown({ children }) {
   return (
     <div className="md">
@@ -189,7 +217,9 @@ function Home({ site, posts }) {
           <span className="l">end to</span> <span className="a">end.</span>
         </h1>
         <div className="row rv in" style={{ "--i": 2 }}>
-          <MagneticButton href={`mailto:${hero.email}`}>Get in touch →</MagneticButton>
+          {S.booking?.calLink
+            ? <MagneticButton href="#book">Book a call →</MagneticButton>
+            : <MagneticButton href={`mailto:${hero.email}`}>Get in touch →</MagneticButton>}
           <p className="lede">{hero.role}. {hero.intro}</p>
           <span className="pill"><span className="dot" />Open to work</span>
         </div>
@@ -265,6 +295,7 @@ function Home({ site, posts }) {
             )}
           </Card>
         )}
+        {S.booking && <Booking b={S.booking} />}
         {S.socials && (
           <Card tag="Elsewhere" i={1}>
             <div className="soc">{S.socials.items.map((s) => <a key={s.label} href={s.url} rel="noopener noreferrer">{s.label} <span>↗</span></a>)}</div>
