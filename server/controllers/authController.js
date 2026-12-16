@@ -100,13 +100,11 @@ export async function requireAuth(req, res, next) {
   }
 }
 
+// authController.js
 const ALLOWED_ADMIN_ORIGINS = new Set([
   ...(PROD ? [] : ["http://localhost:5173", "http://127.0.0.1:5173"]),
   ...(process.env.CORS_ORIGIN ? [process.env.CORS_ORIGIN] : []),
-  ...(process.env.ADMIN_ORIGINS || "")
-    .split(",")
-    .map((origin) => origin.trim())
-    .filter(Boolean),
+  ...(process.env.ADMIN_ORIGINS || "").split(",").map(s => s.trim()).filter(Boolean),
 ]);
 
 // CSRF defence in depth: SameSite=Strict cookie + custom header + same-origin check.
