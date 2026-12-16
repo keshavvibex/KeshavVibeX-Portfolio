@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { api } from "./api.js";
-import { navigate } from "./nav.js";
+import { api } from "../api/index.js";
+import { navigate } from "./Nav.jsx";
 import UserAvatar from "./UserAvatar.jsx";
 
 const RM = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -39,7 +39,7 @@ function Card({ tag, i = 0, className = "", children, id }) {
   );
 }
 
-function Typewriter({ words }) {
+function Typewriter({ words = [] }) {
   const [text, setText] = useState(words[0] || "");
   useEffect(() => {
     if (RM || !words.length) return;
@@ -89,7 +89,7 @@ function Project({ p }) {
   return (
     <button ref={ref} type="button" className="proj" aria-expanded={open} onClick={() => setOpen(!open)} onPointerMove={move} onPointerLeave={leave}>
       <small>{p.type}</small><b>{p.title}</b><span className="sum">{p.sum}</span>
-      <span className="more"><span>{p.more}<em>{p.stack.map((s) => <u key={s}>{s}</u>)}</em></span></span>
+      <span className="more"><span>{p.more}<em>{(p.stack ?? []).map((s) => <u key={s}>{s}</u>)}</em></span></span>
     </button>
   );
 }
@@ -181,36 +181,51 @@ function Shell({ children, nav }) {
 
 function PostPage({ slug }) {
   const [post, setPost] = useState(undefined);
+  const [err, setErr] = useState(null);
   useEffect(() => {
     document.title = "Blog — Keshav Vaishnav";
-    api(`/api/posts/${encodeURIComponent(slug)}`).then((d) => { setPost(d.post); document.title = `${d.post.title} — Keshav Vaishnav`; }).catch(() => setPost(null));
+    setPost(undefined);
+    setErr(null);
+    api(`/api/posts/${encodeURIComponent(slug)}`)
+      .then((d) => {
+        if (!d.post) { setPost(null); return; }
+        setPost(d.post);
+        document.title = `${d.post.title} — Keshav Vaishnav`;
+      })
+      .catch((error) => {
+        if (error.status === 404) setPost(null);
+        else setErr(error.message || "Could not load this post.");
+      });
   }, [slug]);
   return (
     <Shell nav={[]}>
       <article className="post">
         <a className="back" href="/#blog" onClick={(e) => { e.preventDefault(); navigate("/"); }}>← All posts</a>
-        {post === undefined && <p className="hint">Loading…</p>}
-        {post === null && <><h1 className="ph">Post not found</h1><p className="lede">It may have been unpublished or moved.</p></>}
-        {post && <><h1 className="ph">{post.title}</h1><p className="hint">{fmt(post.created_at)}</p><Markdown>{post.content}</Markdown></>}
+        {err && <><h1 className="ph">Could not load this post</h1><p className="lede">{err}</p></>}
+        {!err && post === undefined && <p className="hint">Loading…</p>}
+        {!err && post === null && <><h1 className="ph">Post not found</h1><p className="lede">It may have been unpublished or moved.</p></>}
+        {!err && post && <><h1 className="ph">{post.title}</h1><p className="hint">{fmt(post.created_at)}</p><Markdown>{post.content}</Markdown></>}
       </article>
     </Shell>
   );
 }
 
-function Home({ site, posts }) {
-  const S = site.sections;
+function Home({ site, posts, notice }) {
+  const S = site.sections ?? {};
   const [step, setStep] = useState(0);
   const [swap, setSwap] = useState(false);
   const [filter, setFilter] = useState("all");
   const nav = NAV.filter(([, key]) => S[key]);
   const goStep = (n) => { setSwap(true); setTimeout(() => { setStep(n); setSwap(false); }, RM ? 0 : 180); };
-  const hero = S.hero;
+  const hero = S.hero ?? { name: "Keshav Vaishnav", role: "", intro: "", email: "", words: [] };
   const how = S.how?.items ?? [];
-  const marquee = S.skills ? S.skills.items.map((s) => s.name).join("  ·  ") + "  ·  " : "";
+  const skillItems = S.skills?.items ?? [];
+  const marquee = skillItems.length ? skillItems.map((s) => s.name).join("  ·  ") + "  ·  " : "";
   const grouped = (k) => (S.resume?.items ?? []).filter((x) => x.kind === k);
 
   return (
     <Shell nav={nav}>
+      {notice && <p className="hint" role="status">{notice}</p>}
       <header>
         <h1 className="rv in">
           Hi, I’m <UserAvatar /> {hero.name}.<br />
@@ -226,14 +241,14 @@ function Home({ site, posts }) {
         </div>
       </header>
 
-      {S.stats && S.stats.items.length > 0 && <section className="stats" aria-label="Highlights">{S.stats.items.map((s, n) => <Stat key={s.label + n} i={n + 3} {...s} />)}</section>}
+      {S.stats && (S.stats.items ?? []).length > 0 && <section className="stats" aria-label="Highlights">{S.stats.items.map((s, n) => <Stat key={s.label + n} i={n + 3} {...s} />)}</section>}
       {marquee && <div className="mq" aria-hidden="true"><div><span>{marquee}</span><span>{marquee}</span></div></div>}
 
       <section className="grid" id="about">
         {S.projects && (
           <Card tag="Selected work" className="w12" id="work">
             <h2>{S.projects.heading}</h2>
-            <div className="pg">{S.projects.items.map((p) => <Project key={p.title} p={p} />)}</div>
+            <div className="pg">{(S.projects.items ?? []).map((p) => <Project key={p.title} p={p} />)}</div>
             <span className="hint">↳ Click a card to expand it. Hover to tilt.</span>
           </Card>
         )}
@@ -249,7 +264,7 @@ function Home({ site, posts }) {
         )}
         {S.experience && (
           <Card tag="Experience" i={2}>
-            <ul className="tl">{S.experience.items.map((e) => <li key={e.role}><b>{e.role}</b><span>{e.meta}</span></li>)}</ul>
+            <ul className="tl">{(S.experience.items ?? []).map((e) => <li key={e.role}><b>{e.role}</b><span>{e.meta}</span></li>)}</ul>
           </Card>
         )}
         {S.skills && (
@@ -257,18 +272,19 @@ function Home({ site, posts }) {
             <h2>{S.skills.heading}</h2>
             <div className="flt">{FILTERS.map(([k, label]) => <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}>{label}</button>)}</div>
             <div className="chips">
-              {S.skills.items.map((s) => <span key={s.name} className={`${s.hot ? "hot" : ""} ${filter !== "all" && s.group !== filter ? "off" : ""}`}>{s.name}</span>)}
+              {skillItems.map((s) => <span key={s.name} className={`${s.hot ? "hot" : ""} ${filter !== "all" && s.group !== filter ? "off" : ""}`}>{s.name}</span>)}
             </div>
           </Card>
         )}
         {S.exploring && (
           <Card tag="Currently exploring" i={2}>
             <h2>{S.exploring.heading}</h2>
-            <ul className="xp">{S.exploring.items.map((t) => <li key={t.title}><b>{t.title}</b><span>{t.desc}</span></li>)}</ul>
+            <ul className="xp">{(S.exploring.items ?? []).map((t) => <li key={t.title}><b>{t.title}</b><span>{t.desc}</span></li>)}</ul>
           </Card>
         )}
         {S.resume && (
           <Card tag="Resume" className="w12" id="resume">
+            {console.log("site=========>", site)}
             <h2>{S.resume.heading}</h2>
             {S.resume.intro && <p>{S.resume.intro}</p>}
             <div className="rs">
@@ -299,7 +315,7 @@ function Home({ site, posts }) {
         {S.booking && <Booking b={S.booking} />}
         {S.socials && (
           <Card tag="Elsewhere" i={1}>
-            <div className="soc">{S.socials.items.map((s) => <a key={s.label} href={s.url} rel="noopener noreferrer">{s.label} <span>↗</span></a>)}</div>
+            <div className="soc">{(S.socials.items ?? []).map((s) => <a key={s.label} href={s.url} rel="noopener noreferrer">{s.label} <span>↗</span></a>)}</div>
           </Card>
         )}
         {S.contact && (
@@ -319,13 +335,37 @@ function Home({ site, posts }) {
 export default function Site({ path }) {
   const [site, setSite] = useState(null);
   const [posts, setPosts] = useState([]);
-  const [err, setErr] = useState(false);
+  const [err, setErr] = useState({ msg: "", show: false });
+  const [notice, setNotice] = useState("");
   useEffect(() => {
-    Promise.all([api("/api/site"), api("/api/posts")]).then(([s, p]) => { setSite(s); setPosts(p.posts); document.title = `${s.sections.hero.name} — ${s.sections.hero.role}`; }).catch(() => setErr(true));
+    let cancelled = false;
+    Promise.allSettled([api("/api/site"), api("/api/posts")]).then(([siteResult, postsResult]) => {
+      if (cancelled) return;
+      if (siteResult.status === "rejected") {
+        setErr({ msg: siteResult.reason?.message || "Failed to load content", show: true });
+        return;
+      }
+      const s = siteResult.value;
+      setSite(s);
+      setPosts(postsResult.status === "fulfilled" ? (postsResult.value.posts ?? []) : []);
+      if (postsResult.status === "rejected") {
+        setNotice(postsResult.reason?.message || "Blog posts could not be loaded. The rest of the site is still available.");
+      }
+      const hero = s?.sections?.hero;
+      document.title = hero?.name ? `${hero.name}${hero.role ? ` — ${hero.role}` : ""}` : "Keshav Vaishnav";
+    });
+    return () => { cancelled = true; };
   }, []);
   const m = path.match(/^\/blog\/([a-z0-9-]+)\/?$/);
   if (m) return <PostPage slug={m[1]} />;
-  if (err) return <main><p className="lede">Content is unavailable right now. Please try again shortly.</p></main>;
+  if (err.show) {
+    return (
+      <main>
+        <p className="lede">{err.msg}</p>
+        <button className="btn" type="button" onClick={() => window.location.reload()}>Try again</button>
+      </main>
+    );
+  }
   if (!site) return <main><p className="hint">Loading…</p></main>;
-  return <Home site={site} posts={posts} />;
+  return <Home site={site} posts={posts} notice={notice} />;
 }

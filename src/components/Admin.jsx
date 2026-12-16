@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
-import { api } from "./api.js";
-import { Markdown } from "./Site.jsx";
+import { api } from "../api/index.js";
+import { Markdown } from "../components/Site.jsx";
 
 const blank = (fields) => Object.fromEntries(Object.entries(fields).map(([k, f]) => [k,
   f.type === "bool" ? false : f.type === "number" ? 0 : f.type === "strings" || f.type === "list" ? [] : f.type === "select" ? f.options[0] : ""]));
 const move = (arr, i, d) => { const a = [...arr], j = i + d; if (j < 0 || j >= a.length) return a;[a[i], a[j]] = [a[j], a[i]]; return a; };
-const when = (t) => new Date(t).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
+const when = (t) => {
+  const d = new Date(t);
+  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
+};
 
 function Field({ f, v, set }) {
   switch (f.type) {
@@ -47,7 +50,7 @@ function Form({ fields, value, onChange }) {
   return Object.entries(fields).map(([k, f]) => (
     <div className="fld" key={k}>
       {f.type !== "bool" && <label>{f.label}</label>}
-      <Field f={f} v={value[k]} set={(nv) => onChange({ ...value, [k]: nv })} />
+      <Field f={f} v={value?.[k]} set={(nv) => onChange({ ...value, [k]: nv })} />
     </div>
   ));
 }
@@ -94,7 +97,7 @@ function SectionEditor({ s, resumePdf, reload, onClose }) {
         <div className="fld"><label>Resume PDF (max 2.5 MB)</label>
           <div className="inl"><input type="file" accept="application/pdf" onChange={up} />
             {resumePdf && <><a className="mini" href="/api/resume.pdf" target="_blank" rel="noreferrer">View current</a>
-              <button className="mini del" onClick={async () => { await api("/api/admin/resume-pdf", { method: "DELETE" }); reload(); }}>Delete PDF</button></>}
+              <button className="mini del" onClick={async () => { try { await api("/api/admin/resume-pdf", { method: "DELETE" }); reload(); } catch (x) { setErr(x); } }}>Delete PDF</button></>}
           </div>
           <small>{resumePdf ? "A PDF is uploaded and will show a Download button." : "No PDF uploaded yet."} Uploads take effect immediately.</small>
         </div>
@@ -107,8 +110,9 @@ function SectionEditor({ s, resumePdf, reload, onClose }) {
 
 function Sections() {
   const [d, setD] = useState(null); const [open, setOpen] = useState(null); const [err, setErr] = useState(null);
-  const load = useCallback(() => api("/api/admin/sections").then(setD).catch(setErr), []);
+  const load = useCallback(() => api("/api/admin/sections").then((data) => { setErr(null); setD(data); }).catch(setErr), []);
   useEffect(() => { load(); }, [load]);
+  if (err && !d) return <div className="stack"><Errors e={err} /><button className="btn" type="button" onClick={load}>Try again</button></div>;
   if (!d) return <p className="hint">Loading…</p>;
   const toggle = async (s) => { try { await api(`/api/admin/sections/${s.key}`, { method: "PUT", body: { visible: !s.visible } }); load(); } catch (x) { setErr(x); } };
   const cur = d.sections.find((s) => s.key === open);
@@ -135,6 +139,7 @@ function Sections() {
 function PostEditor({ id, fields, onDone }) {
   const [p, setP] = useState(id ? null : blank(fields)); const [err, setErr] = useState(null); const [prev, setPrev] = useState(false);
   useEffect(() => { if (id) api(`/api/admin/posts/${id}`).then((d) => setP({ ...d.post, published: !!d.post.published })).catch(setErr); }, [id]);
+  if (err && !p) return <div className="stack"><Errors e={err} /><button className="mini" type="button" onClick={onDone}>Back</button></div>;
   if (!p) return <p className="hint">Loading…</p>;
   const save = async () => {
     setErr(null);
@@ -157,7 +162,10 @@ function PostEditor({ id, fields, onDone }) {
 }
 function Blog() {
   const [posts, setPosts] = useState(null); const [fields, setFields] = useState(null); const [edit, setEdit] = useState(undefined); const [err, setErr] = useState(null);
-  const load = useCallback(() => { api("/api/admin/posts").then((d) => setPosts(d.posts)).catch(setErr); api("/api/admin/sections").then((d) => setFields(d.postFields)); }, []);
+  const load = useCallback(() => {
+    api("/api/admin/posts").then((d) => { setErr(null); setPosts(d.posts ?? []); }).catch((x) => { setPosts([]); setErr(x); });
+    api("/api/admin/sections").then((d) => setFields(d.postFields)).catch((x) => setErr((cur) => cur || x));
+  }, []);
   useEffect(() => { load(); }, [load]);
   if (edit !== undefined && fields) return <PostEditor id={edit} fields={fields} onDone={() => { setEdit(undefined); load(); }} />;
   return (
@@ -167,7 +175,7 @@ function Blog() {
         <div className="row2" key={p.id}>
           <div><b>{p.title}</b><small>{p.published ? "Published" : "Draft"} · /blog/{p.slug} · {when(p.updated_at)}</small></div>
           <div className="inl"><button className="mini" onClick={() => setEdit(p.id)}>Edit</button>
-            <button className="mini del" onClick={async () => { if (window.confirm(`Delete “${p.title}”? This cannot be undone.`)) { await api(`/api/admin/posts/${p.id}`, { method: "DELETE" }); load(); } }}>Delete</button></div>
+            <button className="mini del" onClick={async () => { if (!window.confirm(`Delete “${p.title}”? This cannot be undone.`)) return; try { await api(`/api/admin/posts/${p.id}`, { method: "DELETE" }); load(); } catch (x) { setErr(x); } }}>Delete</button></div>
         </div>
       ))}
     </div>
@@ -176,7 +184,7 @@ function Blog() {
 
 function Account({ user, onLogout }) {
   const [cur, setCur] = useState(""); const [nw, setNw] = useState(""); const [msg, setMsg] = useState(null); const [err, setErr] = useState(null); const [ev, setEv] = useState([]);
-  useEffect(() => { api("/api/admin/audit").then((d) => setEv(d.events)); }, [msg]);
+  useEffect(() => { api("/api/admin/audit").then((d) => setEv(d.events ?? [])).catch(setErr); }, [msg]);
   const change = async (e) => {
     e.preventDefault(); setErr(null); setMsg(null);
     try { await api("/api/admin/password", { method: "POST", body: { current: cur, next: nw } }); setCur(""); setNw(""); setMsg("Password changed. Other sessions were signed out."); } catch (x) { setErr(x); }
@@ -202,7 +210,11 @@ export default function Admin() {
     document.title = "Admin"; const m = document.createElement("meta"); m.name = "robots"; m.content = "noindex,nofollow"; document.head.appendChild(m);
     check(); return () => m.remove();
   }, [check]);
-  const logout = async () => { await api("/api/admin/logout", { method: "POST" }).catch(() => { }); setUser(null); };
+  const logout = async () => {
+    try { await api("/api/admin/logout", { method: "POST" }); }
+    catch { /* cookie clear is best-effort; still leave the panel */ }
+    setUser(null);
+  };
   if (user === undefined) return <main className="adm"><p className="hint">Loading…</p></main>;
   if (!user) return <main className="adm"><Login onDone={check} /></main>;
   return (

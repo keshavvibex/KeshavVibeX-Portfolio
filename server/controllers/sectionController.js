@@ -1,5 +1,6 @@
-// Single source of truth for editable content: used by the API (validation)
-// and sent to the admin UI (form generation).
+// This file only contains section schema/metadata, not DB logic.
+// Section DB logic should be handled in your routes/controllers using Supabase.
+
 const text = (label, max = 120, extra = {}) => ({ type: "text", label, max, ...extra });
 const area = (label, max = 400) => ({ type: "textarea", label, max });
 

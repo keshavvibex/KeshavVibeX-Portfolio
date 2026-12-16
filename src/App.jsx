@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import Site from "./Site.jsx";
-import Admin from "./Admin.jsx";
+import Site from "./components/Site.jsx";
+import Admin from "./components/Admin.jsx";
 
 // Tiny path router: /admin → admin panel, everything else → public site.
 export default function App() {
