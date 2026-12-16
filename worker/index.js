@@ -1,10 +1,13 @@
+
 import { Container, getContainer } from "@cloudflare/containers";
 
 export class PortfolioContainer extends Container {
     defaultPort = 3000;
     sleepAfter = "15m";
+
     constructor(ctx, env) {
         super(ctx, env);
+
         this.envVars = {
             NODE_ENV: "production",
             PORT: "3000",
@@ -20,9 +23,14 @@ export class PortfolioContainer extends Container {
 
 export default {
     async fetch(request, env) {
-        // Pass the real client IP so rate limits and the audit log work.
         const headers = new Headers(request.headers);
-        headers.set("x-forwarded-for", request.headers.get("cf-connecting-ip") ?? "");
-        return getContainer(env.PORTFOLIO).fetch(new Request(request, { headers }));
+
+        const clientIP = request.headers.get("cf-connecting-ip");
+        if (clientIP) {
+            headers.set("x-forwarded-for", clientIP);
+        }
+
+        const container = getContainer(env.PORTFOLIO);
+        return container.fetch(new Request(request, { headers }));
     },
 };
