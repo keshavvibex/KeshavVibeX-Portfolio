@@ -284,7 +284,6 @@ function Home({ site, posts, notice }) {
         )}
         {S.resume && (
           <Card tag="Resume" className="w12" id="resume">
-            {console.log("site=========>", site)}
             <h2>{S.resume.heading}</h2>
             {S.resume.intro && <p>{S.resume.intro}</p>}
             <div className="rs">
