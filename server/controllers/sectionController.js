@@ -3,6 +3,7 @@
 
 const text = (label, max = 120, extra = {}) => ({ type: "text", label, max, ...extra });
 const area = (label, max = 400) => ({ type: "textarea", label, max });
+const markdown = (label, max = 400) => ({ type: "markdown", label, max });
 
 export const SECTION_ORDER = ["hero", "stats", "projects", "how", "experience", "skills", "exploring", "resume", "blog", "booking", "socials", "contact"];
 
@@ -40,10 +41,10 @@ export const SECTIONS = {
     items: { type: "list", label: "Topics", max: 8, item: { fields: { title: text("Topic", 60), desc: text("Description", 160) } } },
   } },
   resume: { label: "Resume", hideable: true, fields: {
-    heading: text("Heading", 80), intro: area("Intro", 300),
+    heading: text("Heading", 80), intro: markdown("Intro", 1000),
     items: { type: "list", label: "Entries", max: 30, item: { fields: {
       kind: { type: "select", label: "Type", options: ["experience", "education", "certification"] },
-      title: text("Title", 100, { required: true }), org: text("Organisation", 100), period: text("Period", 60), text: area("Description", 500) } } },
+      title: text("Title", 100, { required: true }), org: text("Organisation", 100), period: text("Period", 60), text: markdown("Description", 3000) } } },
   } },
   blog: { label: "Blog (posts are managed in the Blog tab)", hideable: true, fields: {
     heading: text("Heading", 80), intro: area("Intro", 300),

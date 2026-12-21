@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api/index.js";
 import { Markdown } from "../components/Site.jsx";
 
@@ -10,8 +10,70 @@ const when = (t) => {
   return Number.isNaN(d.getTime()) ? "—" : d.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
 };
 
+function RichTextEditor({ f, v, set }) {
+  const ref = useRef(null);
+  const [preview, setPreview] = useState(false);
+  const value = v ?? "";
+
+  const replaceSelection = (before, after, placeholder) => {
+    const el = ref.current;
+    if (!el) return;
+    const start = el.selectionStart;
+    const end = el.selectionEnd;
+    const selected = value.slice(start, end) || placeholder;
+    const next = `${value.slice(0, start)}${before}${selected}${after}${value.slice(end)}`;
+    set(next);
+    requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(start + before.length, start + before.length + selected.length);
+    });
+  };
+
+  const prefixLines = (prefix, ordered = false) => {
+    const el = ref.current;
+    if (!el) return;
+    const start = el.selectionStart;
+    const end = el.selectionEnd;
+    const lineStart = value.lastIndexOf("\n", start - 1) + 1;
+    const nextLine = value.indexOf("\n", end);
+    const lineEnd = nextLine === -1 ? value.length : nextLine;
+    const lines = value.slice(lineStart, lineEnd).split("\n");
+    const replacement = lines.map((line, i) => `${ordered ? `${i + 1}. ` : prefix}${line}`).join("\n");
+    set(`${value.slice(0, lineStart)}${replacement}${value.slice(lineEnd)}`);
+    requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(lineStart, lineStart + replacement.length);
+    });
+  };
+
+  const tool = (label, action, title) => (
+    <button type="button" className="mini" title={title} aria-label={title}
+      onMouseDown={(e) => e.preventDefault()} onClick={action}>{label}</button>
+  );
+
+  return (
+    <div className="rich">
+      <div className="rich-tools">
+        {tool("B", () => replaceSelection("**", "**", "bold text"), "Bold")}
+        {tool("I", () => replaceSelection("*", "*", "italic text"), "Italic")}
+        {tool("H", () => prefixLines("### "), "Heading")}
+        {tool("• List", () => prefixLines("- "), "Bulleted list")}
+        {tool("1. List", () => prefixLines("", true), "Numbered list")}
+        {tool("Link", () => replaceSelection("[", "](https://)", "link text"), "Link")}
+        <button type="button" className="mini" onClick={() => setPreview(!preview)}>{preview ? "Edit" : "Preview"}</button>
+      </div>
+      {preview
+        ? <div className="rich-preview"><Markdown>{value}</Markdown></div>
+        : <textarea ref={ref} rows={6} className="mono" value={value} maxLength={f.max}
+          onChange={(e) => set(e.target.value)} />}
+      <small>Markdown formatting is supported. Use the toolbar or type Markdown directly.</small>
+    </div>
+  );
+}
+
 function Field({ f, v, set }) {
   switch (f.type) {
+    case "markdown": return <RichTextEditor f={f} v={v} set={set} />;
     case "textarea": return <textarea rows={4} value={v ?? ""} maxLength={f.max} onChange={(e) => set(e.target.value)} />;
     case "number": return <input type="number" min="0" value={v ?? 0} onChange={(e) => set(e.target.value === "" ? 0 : Number(e.target.value))} />;
     case "bool": return <label className="chk"><input type="checkbox" checked={!!v} onChange={(e) => set(e.target.checked)} /> {f.label}</label>;
@@ -115,23 +177,24 @@ function Sections() {
   if (err && !d) return <div className="stack"><Errors e={err} /><button className="btn" type="button" onClick={load}>Try again</button></div>;
   if (!d) return <p className="hint">Loading…</p>;
   const toggle = async (s) => { try { await api(`/api/admin/sections/${s.key}`, { method: "PUT", body: { visible: !s.visible } }); load(); } catch (x) { setErr(x); } };
-  const cur = d.sections.find((s) => s.key === open);
   return (
     <div className="stack">
       <Errors e={err} />
       <p className="hint">Toggle a section to show or hide it on the public site. Hidden sections are not sent to visitors at all.</p>
       {d.sections.map((s) => (
-        <div className="row2" key={s.key}>
-          <div><b>{s.label}</b><small>{s.visible ? "Visible" : "Hidden"} · updated {when(s.updated_at)}</small></div>
-          <div className="inl">
-            {s.hideable
-              ? <button role="switch" aria-checked={s.visible} aria-label={`${s.visible ? "Hide" : "Show"} ${s.label}`} className={`sw ${s.visible ? "on" : ""}`} onClick={() => toggle(s)}><i /></button>
-              : <small>Always on</small>}
-            <button className="mini" onClick={() => setOpen(open === s.key ? null : s.key)}>Edit</button>
+        <div className="stack" key={s.key}>
+          <div className="row2">
+            <div><b>{s.label}</b><small>{s.visible ? "Visible" : "Hidden"} · updated {when(s.updated_at)}</small></div>
+            <div className="inl">
+              {s.hideable
+                ? <button role="switch" aria-checked={s.visible} aria-label={`${s.visible ? "Hide" : "Show"} ${s.label}`} className={`sw ${s.visible ? "on" : ""}`} onClick={() => toggle(s)}><i /></button>
+                : <small>Always on</small>}
+              <button className="mini" onClick={() => setOpen(open === s.key ? null : s.key)}>Edit</button>
+            </div>
           </div>
+          {open === s.key && <SectionEditor key={s.key} s={s} resumePdf={d.resumePdf} reload={load} onClose={() => setOpen(null)} />}
         </div>
       ))}
-      {cur && <SectionEditor key={cur.key} s={cur} resumePdf={d.resumePdf} reload={load} onClose={() => setOpen(null)} />}
     </div>
   );
 }

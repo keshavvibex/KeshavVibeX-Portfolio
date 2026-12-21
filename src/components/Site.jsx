@@ -285,11 +285,11 @@ function Home({ site, posts, notice }) {
         {S.resume && (
           <Card tag="Resume" className="w12" id="resume">
             <h2>{S.resume.heading}</h2>
-            {S.resume.intro && <p>{S.resume.intro}</p>}
+            {S.resume.intro && <Markdown>{S.resume.intro}</Markdown>}
             <div className="rs">
               {[["experience", "Experience"], ["education", "Education"], ["certification", "Certifications"]].map(([k, label]) => grouped(k).length > 0 && (
                 <div key={k}><h3>{label}</h3>
-                  {grouped(k).map((r, n) => (<div className="ri" key={r.title + n}><b>{r.title}</b>{r.org && <span> · {r.org}</span>}<small>{r.period}</small>{r.text && <p>{r.text}</p>}</div>))}
+                  {grouped(k).map((r, n) => (<div className="ri" key={r.title + n}><b>{r.title}</b>{r.org && <span> · {r.org}</span>}<small>{r.period}</small>{r.text && <Markdown>{r.text}</Markdown>}</div>))}
                 </div>
               ))}
             </div>

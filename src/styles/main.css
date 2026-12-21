@@ -880,6 +880,26 @@ footer {
     font: 400 13px/1.55 "JetBrains Mono", monospace
 }
 
+.rich {
+    display: flex;
+    flex-direction: column;
+    gap: 8px
+}
+
+.rich-tools {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap
+}
+
+.rich-preview {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px;
+    background: var(--chip);
+    min-height: 120px
+}
+
 .chk {
     display: flex;
     gap: 8px;

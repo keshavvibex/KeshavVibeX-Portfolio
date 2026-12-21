@@ -11,7 +11,7 @@ export function validate(fields, data, path = "") {
   for (const [k, f] of Object.entries(fields)) {
     const v = src[k], p = path + k;
     switch (f.type) {
-      case "text": case "textarea": case "email": case "url": case "slug": {
+      case "text": case "textarea": case "markdown": case "email": case "url": case "slug": {
         if (v != null && typeof v !== "string") { errors.push(`${p}: must be text`); break; }
         const s = v == null ? "" : clean(v);
         const max = f.max ?? (f.type === "email" ? 254 : f.type === "url" ? 300 : 120);
