@@ -40,12 +40,12 @@ app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
-      scriptSrc: ["'self'"],
+      scriptSrc: ["'self'", "'sha256-UhHnJUtUyfVAqSZjc79KzkrHNGBXas6Du7/sqJhDCx0='", "https://www.googletagmanager.com"],
       styleSrc: ["'self'", "https://fonts.googleapis.com"],
       styleSrcAttr: ["'unsafe-inline'"],
       fontSrc: ["https://fonts.gstatic.com"],
-      imgSrc: ["'self'", "data:"],
-      connectSrc: ["'self'", ...(CROSS_ORIGIN ? [CROSS_ORIGIN] : [])],
+      imgSrc: ["'self'", "data:", "https://www.google-analytics.com", "https://www.googletagmanager.com"],
+      connectSrc: ["'self'", "https://www.google-analytics.com", "https://region1.google-analytics.com", ...(CROSS_ORIGIN ? [CROSS_ORIGIN] : [])],
       objectSrc: ["'none'"],
       frameSrc: ["https://cal.com", "https://app.cal.com"],
       baseUri: ["'self'"],
