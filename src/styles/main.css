@@ -42,6 +42,15 @@
     box-sizing: border-box
 }
 
+html.theme-transition *,
+html.theme-transition *::before,
+html.theme-transition *::after {
+    transition-property: background-color, border-color, color, box-shadow, fill, stroke, outline-color, text-decoration-color !important;
+    transition-duration: .35s !important;
+    transition-timing-function: ease !important;
+    transition-delay: 0s !important
+}
+
 html {
     scroll-behavior: smooth;
     scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 70px)
@@ -109,6 +118,7 @@ nav {
 
 nav ul {
     display: flex;
+    align-items: center;
     gap: 6px;
     list-style: none;
     margin: 0;
@@ -116,9 +126,17 @@ nav ul {
     flex-wrap: wrap
 }
 
+nav li {
+    display: flex;
+    align-items: center
+}
+
 nav a,
 .tg {
+    display: inline-flex;
+    align-items: center;
     font: 700 12px "JetBrains Mono", monospace;
+    line-height: normal;
     text-decoration: none;
     padding: 8px 14px;
     border: 1px solid var(--line);

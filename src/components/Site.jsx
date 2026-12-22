@@ -165,6 +165,7 @@ export function Markdown({ children }) {
 function Shell({ children, nav }) {
   const [progress, setProgress] = useState(0);
   const [active, setActive] = useState(null);
+  const themeTimer = useRef(null);
   const ids = nav.map((n) => n[0]);
   useEffect(() => {
     const onScroll = () => {
@@ -182,8 +183,12 @@ function Shell({ children, nav }) {
   const toggleTheme = () => {
     const root = document.documentElement;
     const dark = root.dataset.theme ? root.dataset.theme === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+    clearTimeout(themeTimer.current);
+    root.classList.add("theme-transition");
     root.dataset.theme = dark ? "light" : "dark";
+    themeTimer.current = setTimeout(() => root.classList.remove("theme-transition"), 400);
   };
+  useEffect(() => () => clearTimeout(themeTimer.current), []);
   return (
     <>
       <div id="bar" style={{ transform: `scaleX(${progress})` }} />
