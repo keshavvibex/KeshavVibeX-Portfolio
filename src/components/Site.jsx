@@ -7,7 +7,7 @@ import UserAvatar from "./UserAvatar.jsx";
 
 const RM = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const FILTERS = [["all", "All"], ["be", "Backend"], ["ai", "AI"], ["ops", "Infra & Ops"]];
-const NAV = [["work", "projects", "Work"], ["stack", "skills", "Stack"], ["resume", "resume", "Resume"], ["blog", "blog", "Blog"], ["book", "booking", "Book"], ["contact", "contact", "Contact"]];
+const NAV = [["work", "projects", "Work"], ["stack", "skills", "Stack"], ["blog", "blog", "Blog"], ["contact", "contact", "Contact"]];
 const CALSLUG = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}(\/[A-Za-z0-9][A-Za-z0-9_.-]{0,63}){0,2}$/;
 const fmt = (t) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
@@ -94,14 +94,14 @@ function Project({ p }) {
   );
 }
 
-function MagneticButton({ href, children }) {
+function MagneticButton({ href, children, onClick, ...props }) {
   const ref = useRef(null);
   const move = (e) => {
     if (RM) return;
     const r = ref.current.getBoundingClientRect();
     ref.current.style.transform = `translate(${(e.clientX - r.left - r.width / 2) * 0.25}px,${(e.clientY - r.top - r.height / 2) * 0.35}px)`;
   };
-  return <a ref={ref} className="btn" href={href} onPointerMove={move} onPointerLeave={() => (ref.current.style.transform = "")}>{children}</a>;
+  return <a ref={ref} className="btn" href={href} onClick={onClick} onPointerMove={move} onPointerLeave={() => (ref.current.style.transform = "")} {...props}>{children}</a>;
 }
 
 function useTheme() {
@@ -114,20 +114,42 @@ function useTheme() {
   }, []);
   return t;
 }
-function Booking({ b }) {
+function BookingModal({ b, onClose }) {
   const theme = useTheme();
+  const closeRef = useRef(null);
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    const previousFocus = document.activeElement;
+    document.body.style.overflow = "hidden";
+    closeRef.current?.focus();
+    const onKeyDown = (e) => { if (e.key === "Escape") onClose(); };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", onKeyDown);
+      previousFocus?.focus();
+    };
+  }, [onClose]);
   if (!CALSLUG.test(b.calLink)) return null; // defence in depth: never frame anything but a Cal.com link
   const page = `https://cal.com/${b.calLink}`;
   const layout = ["month_view", "week_view", "column_view"].includes(b.layout) ? b.layout : "month_view";
   return (
-    <Card tag="Book a call" className="w12" id="book">
-      <h2>{b.heading}</h2>
-      {b.text && <p>{b.text}</p>}
-      <iframe className="cal" title="Book a meeting on Cal.com" loading="lazy" referrerPolicy="strict-origin-when-cross-origin"
-        sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox"
-        src={`${page}?embed=true&layout=${layout}&theme=${theme}`} />
-      <a className="hint" href={page} target="_blank" rel="noopener noreferrer">Calendar not loading? Open the booking page ↗</a>
-    </Card>
+    <div className="booking-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <section id="booking-dialog" className="booking-modal" role="dialog" aria-modal="true" aria-labelledby="booking-title">
+        <div className="booking-head">
+          <div>
+            <span className="tag">Book a call</span>
+            <h2 id="booking-title">{b.heading}</h2>
+            {b.text && <p>{b.text}</p>}
+          </div>
+          <button ref={closeRef} className="booking-close" type="button" aria-label="Close booking" onClick={onClose}>×</button>
+        </div>
+        <iframe className="cal" title="Book a meeting on Cal.com" loading="lazy" referrerPolicy="strict-origin-when-cross-origin"
+          sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+          src={`${page}?embed=true&layout=${layout}&theme=${theme}`} />
+        <a className="hint" href={page} target="_blank" rel="noopener noreferrer">Calendar not loading? Open the booking page ↗</a>
+      </section>
+    </div>
   );
 }
 
@@ -215,14 +237,14 @@ function Home({ site, posts, notice }) {
   const [step, setStep] = useState(0);
   const [swap, setSwap] = useState(false);
   const [filter, setFilter] = useState("all");
+  const [bookingOpen, setBookingOpen] = useState(false);
   const nav = NAV.filter(([, key]) => S[key]);
   const goStep = (n) => { setSwap(true); setTimeout(() => { setStep(n); setSwap(false); }, RM ? 0 : 180); };
   const hero = S.hero ?? { name: "Keshav Vaishnav", role: "", intro: "", email: "", words: [] };
   const how = S.how?.items ?? [];
   const skillItems = S.skills?.items ?? [];
   const marquee = skillItems.length ? skillItems.map((s) => s.name).join("  ·  ") + "  ·  " : "";
-  const grouped = (k) => (S.resume?.items ?? []).filter((x) => x.kind === k);
-
+  const canBook = !!S.booking?.calLink && CALSLUG.test(S.booking.calLink);
   return (
     <Shell nav={nav}>
       {notice && <p className="hint" role="status">{notice}</p>}
@@ -233,11 +255,10 @@ function Home({ site, posts, notice }) {
           <span className="l">end to</span> <span className="a">end.</span>
         </h1>
         <div className="row rv in" style={{ "--i": 2 }}>
-          {S.booking?.calLink
-            ? <MagneticButton href="#book">Book a call →</MagneticButton>
+          {canBook
+            ? <MagneticButton href="#booking" onClick={(e) => { e.preventDefault(); setBookingOpen(true); }} aria-haspopup="dialog" aria-controls="booking-dialog">Book a call →</MagneticButton>
             : <MagneticButton href={`mailto:${hero.email}`}>Get in touch →</MagneticButton>}
           <p className="lede">{hero.role}. {hero.intro}</p>
-          <span className="pill"><span className="dot" />Open to work</span>
         </div>
       </header>
 
@@ -282,20 +303,6 @@ function Home({ site, posts, notice }) {
             <ul className="xp">{(S.exploring.items ?? []).map((t) => <li key={t.title}><b>{t.title}</b><span>{t.desc}</span></li>)}</ul>
           </Card>
         )}
-        {S.resume && (
-          <Card tag="Resume" className="w12" id="resume">
-            <h2>{S.resume.heading}</h2>
-            {S.resume.intro && <Markdown>{S.resume.intro}</Markdown>}
-            <div className="rs">
-              {[["experience", "Experience"], ["education", "Education"], ["certification", "Certifications"]].map(([k, label]) => grouped(k).length > 0 && (
-                <div key={k}><h3>{label}</h3>
-                  {grouped(k).map((r, n) => (<div className="ri" key={r.title + n}><b>{r.title}</b>{r.org && <span> · {r.org}</span>}<small>{r.period}</small>{r.text && <Markdown>{r.text}</Markdown>}</div>))}
-                </div>
-              ))}
-            </div>
-            {site.hasResumePdf && <a className="btn dl" href="/api/resume.pdf" download>Download PDF ↓</a>}
-          </Card>
-        )}
         {S.blog && (
           <Card tag="Blog" className="w12" id="blog">
             <h2>{S.blog.heading}</h2>
@@ -311,10 +318,12 @@ function Home({ site, posts, notice }) {
             )}
           </Card>
         )}
-        {S.booking && <Booking b={S.booking} />}
-        {S.socials && (
+        {(S.socials || site.hasResumePdf) && (
           <Card tag="Elsewhere" i={1}>
-            <div className="soc">{(S.socials.items ?? []).map((s) => <a key={s.label} href={s.url} rel="noopener noreferrer">{s.label} <span>↗</span></a>)}</div>
+            <div className="soc">
+              {(S.socials?.items ?? []).map((s) => <a key={s.label} href={s.url} rel="noopener noreferrer">{s.label} <span>↗</span></a>)}
+              {site.hasResumePdf && <a href="/api/resume.pdf" target="_blank" rel="noopener noreferrer">Resume <span>↗</span></a>}
+            </div>
           </Card>
         )}
         {S.contact && (
@@ -327,6 +336,7 @@ function Home({ site, posts, notice }) {
       </section>
 
       <footer><span>© 2026 {hero.name}</span><span>Built with React + Vite.</span></footer>
+      {bookingOpen && canBook && <BookingModal b={S.booking} onClose={() => setBookingOpen(false)} />}
     </Shell >
   );
 }
