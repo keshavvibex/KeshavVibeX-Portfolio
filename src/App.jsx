@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import Site from "./components/Site.jsx";
-import Admin from "./components/Admin.jsx";
+
+const Admin = lazy(() => import("./components/Admin.jsx"));
 
 // Tiny path router: /admin → admin panel, everything else → public site.
 export default function App() {
@@ -10,5 +11,12 @@ export default function App() {
     window.addEventListener("popstate", on);
     return () => window.removeEventListener("popstate", on);
   }, []);
-  return path.startsWith("/admin") ? <Admin /> : <Site path={path} />;
+  if (path.startsWith("/admin")) {
+    return (
+      <Suspense fallback={<main><p className="hint">Loading…</p></main>}>
+        <Admin />
+      </Suspense>
+    );
+  }
+  return <Site path={path} />;
 }
