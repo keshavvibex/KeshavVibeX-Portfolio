@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { api } from "../api/index.js";
+import Portal from "./Portal.jsx";
 import { navigate } from "./Nav.jsx";
-import UserAvatar from "./UserAvatar.jsx";
 
 const RM = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const FILTERS = [["all", "All"], ["be", "Backend"], ["ai", "AI"], ["ops", "Infra & Ops"]];
@@ -253,11 +253,11 @@ function Home({ site, posts, notice }) {
   return (
     <Shell nav={nav}>
       {notice && <p className="hint" role="status">{notice}</p>}
-      <header>
+      <Portal />
+      <header className="hero">
         <h1 className="rv in">
-          Hi, I’m <UserAvatar /> {hero.name}.<br />
-          <span className="l">I build</span> <Typewriter words={hero.words} /><br />
-          <span className="l">end to</span> <span className="a">end.</span>
+          <span className="l">I build</span>
+          <span className="type-line"><Typewriter words={hero.words} /></span>
         </h1>
         <div className="row rv in" style={{ "--i": 2 }}>
           {canBook
