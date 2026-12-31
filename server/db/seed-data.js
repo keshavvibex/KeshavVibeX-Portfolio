@@ -1,17 +1,13 @@
 // Default content, loaded into the database on first run only.
 export const SEED = {
-  hero: { name: "Keshav Vaishnav", role: "Backend & AI Engineer", intro: "I build reliable Python and Node.js backends, and use LLMs and agentic tooling to ship faster.", email: "keshav.vibex@gmail.com", words: ["reliable backends", "AI-powered products", "data pipelines", "APIs people trust"] },
+  hero: { name: "Keshav Vaishnav", role: "Full Stack AI Engineer", intro: "I turn business problems into working AI products, with agents and the Python and Node.js backends behind them.", email: "keshav.vibex@gmail.com", words: ["reliable backends", "AI-powered products", "data pipelines", "APIs people trust"] },
   stats: {
     items: [
       { to: 3, pre: "~", suf: "", label: "years in production" }, { to: 4, pre: "", suf: "", label: "platforms shipped" },
-      { to: 60, pre: "", suf: "%", label: "faster after migration" }, { to: 10000, pre: "", suf: "+", label: "contacts reached reliably" }]
+      { to: 60, pre: "", suf: "%", label: "lower CRM load time" }, { to: 10000, pre: "", suf: "+", label: "contacts reached reliably" }]
   },
   projects: {
-    heading: "Things I’ve built", items: [
-      { type: "AD-TECH / SAAS", title: "Ad Campaign Platform", sum: "Multi-tenant Django backend for Facebook and TikTok campaigns.", more: "Automation rules every 15 minutes, notifications queued as Celery tasks with retries and rate-limit handling, and Gemini-powered creative analysis.", stack: ["Django", "Celery", "PostgreSQL", "Gemini"] },
-      { type: "CRM / MIGRATION", title: "Multi-tenant Gym CRM", sum: "Legacy Laravel 8 app moved to Node.js/Express.", more: "About 60% faster, with email, SMS and WhatsApp engagement rebuilt for 10,000+ contacts at 99.9% delivery reliability.", stack: ["Node.js", "Express", "MySQL", "React"] },
-      { type: "MARKETPLACE", title: "Service Provider Marketplace", sum: "Customers matched with local providers for one-time and recurring jobs.", more: "Matching by availability and service area, Stripe payments, real-time messaging over WebSockets, reviews and ratings.", stack: ["Node.js", "WebSockets", "Stripe"] },
-      { type: "API / AWS", title: "Teleprompter Backend", sum: "High-concurrency Python REST API serving iOS and web.", more: "Role-based access, Google OAuth 2.0 and Apple sign-in, Apple Pay subscriptions, deployed on AWS with automated infrastructure.", stack: ["Python", "AWS", "OAuth 2.0"] }]
+    heading: "Things I’ve built", items: [{"type": "AI agent", "title": "Gym Tour Booking Agent", "sum": "An agent that handles tour bookings from start to finish.", "more": "Checks availability, books, cancels and reschedules tours using Claude tool calling and Pydantic structured outputs.", "stack": ["Claude", "Tool calling", "Pydantic"]}, {"type": "GenAI product", "title": "Teleprompter App", "sum": "Script and thumbnail generation, plus the Python backend behind the app.", "more": "Added two GenAI features with usage-based AI credits. Built subscriptions, payment webhooks, coupons, referrals and S3 storage.", "stack": ["Python", "AWS", "GenAI"]}, {"type": "Ad tech", "title": "Ad Campaign Platform", "sum": "Campaign automation for Facebook and TikTok, with Gemini analysis.", "more": "Gemini analyses performance and geography across campaigns to guide ad spend. Celery queues notifications with retries and rate-limit handling.", "stack": ["Django", "Celery", "PostgreSQL", "Gemini"]}, {"type": "CRM migration", "title": "Multi-tenant Gym CRM", "sum": "Moved a Laravel app to React and Node.js, cutting page load times about 60%.", "more": "Cleared a 2-year critical-bug backlog in 3 months. Redesigned email for 10,000+ contacts, reaching 99%+ deliverability.", "stack": ["React", "Node.js", "MySQL"]}, {"type": "Healthcare", "title": "Healthcare Operations Platform", "sum": "Built end to end, from interface to database.", "more": "Single sign-on, three access roles and HIPAA-aligned practices.", "stack": ["React", "GraphQL", "DynamoDB"]}, {"type": "Marketplace", "title": "Service Provider Marketplace", "sum": "Customers matched with local providers for one-time and recurring jobs.", "more": "Matching by availability and service area, Stripe payments, real-time messaging, reviews and ratings.", "stack": ["Node.js", "WebSockets", "Stripe"]}]
   },
   how: {
     heading: "From idea to production", items: [
@@ -23,7 +19,7 @@ export const SEED = {
   },
   experience: {
     items: [
-      { role: "Software Developer · ExeLance IT", meta: "2024 – Now · Surat, India" },
+      { role: "Full Stack AI Engineer · ExeLance IT", meta: "2024 – Now · Surat, India" },
       { role: "Freelance Web Developer", meta: "2022 – 2024 · Self-employed" },
       { role: "MCA · Parul University", meta: "2022 – 2024 · Vadodara" }]
   },
@@ -40,7 +36,7 @@ export const SEED = {
   },
   resume: {
     heading: "Resume", intro: "Download my resume, or skim the highlights below.", items: [
-      { kind: "experience", title: "Software Developer", org: "ExeLance IT, Surat", period: "Jan 2024 – Now", text: "Sole backend owner across multiple concurrent client projects in Python and Node.js." },
+      { kind: "experience", title: "Full Stack AI Engineer", org: "ExeLance IT, Surat", period: "Jan 2024 – Now", text: "Sole backend owner across multiple concurrent client projects in Python and Node.js." },
       { kind: "education", title: "Master of Computer Applications", org: "Parul University, Vadodara", period: "2022 – 2024", text: "" },
       { kind: "education", title: "Bachelor of Computer Applications", org: "Lachoo Memorial College of Science & Tech", period: "2019 – 2022", text: "" }]
   },
