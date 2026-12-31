@@ -5,16 +5,53 @@ export default function Portal() {
   const ref = useRef(null);
   useEffect(() => {
     const el = ref.current;
+    if (!el) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => {
+    let cur = 0;
+    let raf = 0;
+    let last = performance.now();
+
+    const getGoal = () => {
       const travel = el.offsetHeight - window.innerHeight;
-      const p = still.matches || travel <= 0 ? 1 : Math.min(Math.max(-el.getBoundingClientRect().top / travel, 0), 1);
-      el.style.setProperty("--p", p.toFixed(4));
+      if (still.matches || travel <= 0) return 1;
+      return Math.min(Math.max(-el.getBoundingClientRect().top / travel, 0), 1);
     };
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
-    return () => { window.removeEventListener("scroll", update); window.removeEventListener("resize", update); };
+
+    cur = getGoal();
+    el.style.setProperty("--p", cur.toFixed(4));
+
+    const tick = (now) => {
+      const dt = Math.min(now - last, 64);
+      last = now;
+      const goal = getGoal();
+      if (still.matches) {
+        cur = goal;
+      } else {
+        cur += (goal - cur) * (1 - Math.exp(-dt / 95));
+        if (Math.abs(goal - cur) < 0.0005) cur = goal;
+      }
+      el.style.setProperty("--p", cur.toFixed(4));
+      if (Math.abs(goal - cur) > 0.0005) {
+        raf = requestAnimationFrame(tick);
+      } else {
+        raf = 0;
+      }
+    };
+
+    const wake = () => {
+      if (!raf) {
+        last = performance.now();
+        raf = requestAnimationFrame(tick);
+      }
+    };
+
+    window.addEventListener("scroll", wake, { passive: true });
+    window.addEventListener("resize", wake);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", wake);
+      window.removeEventListener("resize", wake);
+    };
   }, []);
   return (
     <div className="portal" ref={ref}>
@@ -25,8 +62,9 @@ export default function Portal() {
         <span className="portal-panel right" />
         <p className="portal-name" aria-hidden="true"><span>Keshav</span> <span>Vaishnav</span></p>
         <div className="portal-hello">
-          <p className="hello-big">Hi, I’m Keshav <span aria-hidden="true">👋</span></p>
-          <p className="hello-sub">Full Stack AI Engineer. Welcome to my portfolio.</p>
+          <p className="hello-eyebrow">Full Stack · AI Engineer · Product Builder</p>
+          <h1 className="hello-big">Hi, I’m Keshav <span className="hello-wave" aria-hidden="true">👋</span></h1>
+          <p className="hello-sub">I turn messy business problems into working products.</p>
           <span className="hello-hint">Scroll to open ↓</span>
         </div>
       </div>

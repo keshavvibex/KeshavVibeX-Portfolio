@@ -11,29 +11,15 @@ const NAV = [["work", "projects", "Work"], ["stack", "skills", "Stack"], ["blog"
 const CALSLUG = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}(\/[A-Za-z0-9][A-Za-z0-9_.-]{0,63}){0,2}$/;
 const fmt = (t) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
-function useReveal() {
-  const ref = useRef(null);
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setOn(true); io.disconnect(); } }, { threshold: 0.15 });
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-  return [ref, on];
-}
-
-function Card({ tag, i = 0, className = "", children, id }) {
-  const [ref, on] = useReveal();
+function Card({ tag, chapter, className = "", children, id }) {
   const spot = (e) => {
     const r = e.currentTarget.getBoundingClientRect();
     e.currentTarget.style.setProperty("--mx", `${e.clientX - r.left}px`);
     e.currentTarget.style.setProperty("--my", `${e.clientY - r.top}px`);
   };
   return (
-    <article ref={ref} id={id} onPointerMove={spot} className={`card rv ${on ? "in" : ""} ${className}`} style={{ "--i": i }}>
-      {tag && <span className="tag">{tag}</span>}
+    <article id={id} onPointerMove={spot} className={`card ${className}`}>
+      {tag && <span className="tag">{chapter ? <><em className="ch">{chapter} /</em> {tag}</> : tag}</span>}
       {children}
     </article>
   );
@@ -57,26 +43,15 @@ function Typewriter({ words = [] }) {
   return (<><span className="a">{text}</span><span className="cur" /></>);
 }
 
-function Stat({ to, pre = "", suf = "", label, i }) {
-  const [ref, on] = useReveal();
-  const [v, setV] = useState(RM ? to : 0);
-  useEffect(() => {
-    if (!on) return;
-    if (RM) { setV(to); return; }
-    let raf;
-    const s = performance.now();
-    const f = (n) => { const p = Math.min((n - s) / 1400, 1); setV(Math.round(to * (1 - Math.pow(1 - p, 3)))); if (p < 1) raf = requestAnimationFrame(f); };
-    raf = requestAnimationFrame(f);
-    return () => cancelAnimationFrame(raf);
-  }, [on, to]);
+function Stat({ to, pre = "", suf = "", label }) {
   return (
-    <div ref={ref} className={`stat rv ${on ? "in" : ""}`} style={{ "--i": i }}>
-      <b>{pre}{v.toLocaleString("en-US")}{suf}</b><span>{label}</span>
+    <div className="stat">
+      <b>{pre}{to.toLocaleString("en-US")}{suf}</b><span>{label}</span>
     </div>
   );
 }
 
-function Project({ p }) {
+function Project({ p, index = 0 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const move = (e) => {
@@ -87,7 +62,8 @@ function Project({ p }) {
   };
   const leave = () => { ref.current.style.setProperty("--rx", "0deg"); ref.current.style.setProperty("--ry", "0deg"); };
   return (
-    <button ref={ref} type="button" className="proj" aria-expanded={open} onClick={() => setOpen(!open)} onPointerMove={move} onPointerLeave={leave}>
+    <button ref={ref} type="button" className="proj" style={{ "--pi": index }} aria-expanded={open} onClick={() => setOpen(!open)} onPointerMove={move} onPointerLeave={leave}>
+      {index === 0 && <span className="proj-sun" aria-hidden="true" />}
       <small>{p.type}</small><b>{p.title}</b><span className="sum">{p.sum}</span>
       <span className="more"><span>{p.more}<em>{(p.stack ?? []).map((s) => <u key={s}>{s}</u>)}</em></span></span>
     </button>
@@ -165,6 +141,7 @@ export function Markdown({ children }) {
 function Shell({ children, nav }) {
   const [progress, setProgress] = useState(0);
   const [active, setActive] = useState(null);
+  const [overPortal, setOverPortal] = useState(false);
   const themeTimer = useRef(null);
   const ids = nav.map((n) => n[0]);
   useEffect(() => {
@@ -175,10 +152,23 @@ function Shell({ children, nav }) {
       let cur = null;
       ids.forEach((id) => { const el = document.getElementById(id); if (el && el.offsetTop <= y) cur = id; });
       setActive(cur);
+      const portal = document.querySelector(".portal");
+      if (portal && !RM) {
+        const rect = portal.getBoundingClientRect();
+        const travel = Math.max(portal.offsetHeight - window.innerHeight, 0);
+        const goalP = travel > 0 ? Math.min(Math.max(-rect.top / travel, 0), 1) : 1;
+        setOverPortal(rect.bottom > 64 && goalP < 0.22);
+      } else {
+        setOverPortal(false);
+      }
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
   }, [ids.join()]);
   const toggleTheme = () => {
     const root = document.documentElement;
@@ -192,8 +182,8 @@ function Shell({ children, nav }) {
   return (
     <>
       <div id="bar" style={{ transform: `scaleX(${progress})` }} />
-      <main>
-        <nav>
+      <main className="site-shell">
+        <nav aria-label="Primary" className={overPortal ? "over-portal" : ""}>
           <a className="logo" href="/" onClick={(e) => { e.preventDefault(); navigate("/"); }}>keshav<i>.</i>vibex</a>
           <ul>
             {nav.map(([id, , label]) => (<li key={id}><a href={`/#${id}`} className={active === id ? "on" : ""}>{label}</a></li>))}
@@ -250,37 +240,27 @@ function Home({ site, posts, notice }) {
   const skillItems = S.skills?.items ?? [];
   const marquee = skillItems.length ? skillItems.map((s) => s.name).join("  ·  ") + "  ·  " : "";
   const canBook = !!S.booking?.calLink && CALSLUG.test(S.booking.calLink);
+  let ch = 0;
+  const nextCh = () => String(++ch).padStart(2, "0");
   return (
     <Shell nav={nav}>
       {notice && <p className="hint" role="status">{notice}</p>}
       <Portal />
-      <header className="hero">
-        <h1 className="rv in">
-          <span className="l">I build</span>
-          <span className="type-line"><Typewriter words={hero.words} /></span>
-        </h1>
-        <div className="row rv in" style={{ "--i": 2 }}>
-          {canBook
-            ? <MagneticButton href="#booking" onClick={(e) => { e.preventDefault(); setBookingOpen(true); }} aria-haspopup="dialog" aria-controls="booking-dialog">Book a call →</MagneticButton>
-            : <MagneticButton href={`mailto:${hero.email}`}>Get in touch →</MagneticButton>}
-          <p className="lede">{hero.role}. {hero.intro}</p>
-        </div>
-      </header>
 
-      {S.stats && (S.stats.items ?? []).length > 0 && <section className="stats" aria-label="Highlights">{S.stats.items.map((s, n) => <Stat key={s.label + n} i={n + 3} {...s} />)}</section>}
+      {S.stats && (S.stats.items ?? []).length > 0 && <section className="stats" aria-label="Highlights">{S.stats.items.map((s, n) => <Stat key={s.label + n} {...s} />)}</section>}
       {marquee && <div className="mq" aria-hidden="true"><div><span>{marquee}</span><span>{marquee}</span></div></div>}
 
       <section className="grid" id="about">
         {S.projects && (
-          <Card tag="Selected work" className="w12" id="work">
-            <h2>{S.projects.heading}</h2>
-            <div className="pg">{(S.projects.items ?? []).map((p) => <Project key={p.title} p={p} />)}</div>
+          <Card chapter={nextCh()} tag="Selected work" className="w12" id="work">
+            <h2 className="mask-h"><span>{S.projects.heading}</span></h2>
+            <div className="pg">{(S.projects.items ?? []).map((p, idx) => <Project key={p.title} p={p} index={idx} />)}</div>
             <span className="hint">↳ Click a card to expand it. Hover to tilt.</span>
           </Card>
         )}
         {S.how && how.length > 0 && (
-          <Card tag="How I work" i={1} className="w8">
-            <h2>{S.how.heading}</h2>
+          <Card chapter={nextCh()} tag="How I work" i={1} className="w8">
+            <h2 className="mask-h"><span>{S.how.heading}</span></h2>
             <p id="stx" className={swap ? "sw" : ""}>0{step + 1} {how[step]?.name} — {how[step]?.text}</p>
             <div className="bt"><i style={{ width: `${((step + 1) / how.length) * 100}%` }} /></div>
             <div className="steps" role="tablist">
@@ -289,33 +269,33 @@ function Home({ site, posts, notice }) {
           </Card>
         )}
         {S.experience && (
-          <Card tag="Experience" i={2}>
-            <ul className="tl">{(S.experience.items ?? []).map((e) => <li key={e.role}><b>{e.role}</b><span>{e.meta}</span></li>)}</ul>
+          <Card chapter={nextCh()} tag="Experience" i={2}>
+            <ul className="tl">{(S.experience.items ?? []).map((e, idx) => <li key={e.role} style={{ "--ti": idx }}><b>{e.role}</b><span>{e.meta}</span></li>)}</ul>
           </Card>
         )}
         {S.skills && (
-          <Card tag="Skillset" className="w8" id="stack">
-            <h2>{S.skills.heading}</h2>
+          <Card chapter={nextCh()} tag="Skillset" className="w8" id="stack">
+            <h2 className="mask-h"><span>{S.skills.heading}</span></h2>
             <div className="flt">{FILTERS.map(([k, label]) => <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}>{label}</button>)}</div>
             <div className="chips">
-              {skillItems.map((s) => <span key={s.name} className={`${s.hot ? "hot" : ""} ${filter !== "all" && s.group !== filter ? "off" : ""}`}>{s.name}</span>)}
+              {skillItems.map((s, idx) => <span key={s.name} style={{ "--ci": idx }} className={`${s.hot ? "hot" : ""} ${filter !== "all" && s.group !== filter ? "off" : ""}`}>{s.name}</span>)}
             </div>
           </Card>
         )}
         {S.exploring && (
-          <Card tag="Currently exploring" i={2}>
-            <h2>{S.exploring.heading}</h2>
-            <ul className="xp">{(S.exploring.items ?? []).map((t) => <li key={t.title}><b>{t.title}</b><span>{t.desc}</span></li>)}</ul>
+          <Card chapter={nextCh()} tag="Currently exploring" i={2}>
+            <h2 className="mask-h"><span>{S.exploring.heading}</span></h2>
+            <ul className="xp">{(S.exploring.items ?? []).map((t, idx) => <li key={t.title} style={{ "--ti": idx }}><b>{t.title}</b><span>{t.desc}</span></li>)}</ul>
           </Card>
         )}
         {S.blog && (
-          <Card tag="Blog" className="w12" id="blog">
-            <h2>{S.blog.heading}</h2>
+          <Card chapter={nextCh()} tag="Blog" className="w12" id="blog">
+            <h2 className="mask-h"><span>{S.blog.heading}</span></h2>
             {S.blog.intro && <p>{S.blog.intro}</p>}
             {posts.length === 0 ? <p className="hint">No posts yet. Check back soon.</p> : (
               <div className="pg">
-                {posts.slice(0, 6).map((p) => (
-                  <a key={p.slug} className="proj bp" href={`/blog/${p.slug}`} onClick={(e) => { e.preventDefault(); navigate(`/blog/${p.slug}`); }}>
+                {posts.slice(0, 6).map((p, idx) => (
+                  <a key={p.slug} className="proj bp" style={{ "--pi": idx }} href={`/blog/${p.slug}`} onClick={(e) => { e.preventDefault(); navigate(`/blog/${p.slug}`); }}>
                     <small>{fmt(p.created_at)}</small><b>{p.title}</b><span className="sum">{p.excerpt}</span>
                   </a>
                 ))}
@@ -324,18 +304,26 @@ function Home({ site, posts, notice }) {
           </Card>
         )}
         {(S.socials || site.hasResumePdf) && (
-          <Card tag="Elsewhere" i={1}>
+          <Card chapter={nextCh()} tag="Elsewhere" i={1}>
             <div className="soc">
-              {(S.socials?.items ?? []).map((s) => <a key={s.label} href={s.url} rel="noopener noreferrer">{s.label} <span>↗</span></a>)}
-              {site.hasResumePdf && <a href="/api/resume.pdf" target="_blank" rel="noopener noreferrer">Resume <span>↗</span></a>}
+              {(S.socials?.items ?? []).map((s, idx) => <a key={s.label} style={{ "--ti": idx }} href={s.url} rel="noopener noreferrer">{s.label} <span>↗</span></a>)}
+              {site.hasResumePdf && <a style={{ "--ti": (S.socials?.items ?? []).length }} href="/api/resume.pdf" target="_blank" rel="noopener noreferrer">Resume <span>↗</span></a>}
             </div>
           </Card>
         )}
         {S.contact && (
-          <Card tag="Let’s talk" i={2} className="call w8" id="contact">
-            <h2>{S.contact.heading}</h2>
+          <Card chapter={nextCh()} tag="Let’s talk" i={2} className="call w8" id="contact">
+            <span className="closing-sun" aria-hidden="true" />
+            <h2 className="mask-h"><span>{S.contact.heading}</span></h2>
             <p>{S.contact.text}</p>
-            <a className="btn" href={`mailto:${S.contact.email}`}>{S.contact.email} →</a>
+            <div className="call-actions">
+              {canBook
+                ? <>
+                  <MagneticButton href="#booking" onClick={(e) => { e.preventDefault(); setBookingOpen(true); }} aria-haspopup="dialog" aria-controls="booking-dialog">Book a call →</MagneticButton>
+                  <a className="btn btn-ghost" href={`mailto:${S.contact.email}`}>{S.contact.email}</a>
+                </>
+                : <a className="btn" href={`mailto:${S.contact.email}`}>{S.contact.email} →</a>}
+            </div>
           </Card>
         )}
       </section>
